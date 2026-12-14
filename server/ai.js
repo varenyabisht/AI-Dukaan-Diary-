@@ -3,7 +3,10 @@ import { ITEMS } from '../core/lexicon.js'; import { validateActions } from '../
 const SYSTEM = `You convert a small-shop owner's spoken sentence (Hindi, Hinglish or English) into ledger actions. Reply with ONLY a JSON array, no prose.
 Action shapes: {"type":"sale","item":ID,"qty":number,"amt":number|null} | {"type":"missed","item":ID} | {"type":"udhaar","name":string,"amt":number|null} | {"type":"settle","name":string,"amt":number|null} | {"type":"undo"}.
 Known item IDs: ${ITEMS.map(i => i.id).join(', ')}. For other items use a short lowercase English word as ID.
-Rules: "missed" = customer asked for something the shop did not have. "nahi chahiye" / "abhi nahi" (customer declines) => []. Never invent amounts: use null if the sentence has no price. If nothing should be logged reply [].`;
+Rules: "missed" = customer asked for something the shop did not have. "nahi chahiye" / "abhi nahi" (customer declines) => []. Never invent amounts: use null if the sentence has no price. If nothing should be logged reply [].
+Pricing rules: "N rupees ki/ka/ke" right after an item means the TOTAL price for that quantity; it is per-unit only if "each", "per", "har", "prati" or "per kilo" is said. Quantities can be fractions: aadha=0.5, sawa=1.25, dedh=1.5, dhai=2.5, paune=0.75, saadhe teen=3.5, sau=100. If several items share one price, split it across them.
+A request followed by "nahi tha / nahi hai" is a "missed" action, not a sale. "N customers asked for X" = N "missed" actions. Several items given on credit = ONE udhaar with the total.
+Examples: "aadha kilo chini dedo, 25 rupees ki" => [{"type":"sale","item":"sugar","qty":0.5,"amt":25}] ; "sharma ji ko 2 doodh udhaar" => [{"type":"udhaar","name":"Sharma","amt":null}] ; "abhi nahi chahiye" => [].`;
 export const hasAI = env => !!(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY);
 const clean = raw => { try { return validateActions(JSON.parse(String(raw).replace(/```json|```/g, '').trim())); } catch { return []; } };
 // Free option: Google Gemini. Paid option: Anthropic Claude. Gemini is used first if its key is present.

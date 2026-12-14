@@ -1,6 +1,6 @@
 // OFFLINE ENGINE. Change VERSION whenever the app files change: phones then offer an "Update" button.
-const VERSION = '5.0.0', CACHE = 'dukaan-' + VERSION;
-const SHELL = ['/', '/manifest.webmanifest', '/web/styles.css', '/web/icons/icon-192.png', '/web/icons/icon-512.png',
+const VERSION = '6.0.0', CACHE = 'dukaan-' + VERSION;
+const SHELL = ['/', '/manifest.webmanifest', '/web/styles.css', '/web/icons/icon-192.png', '/web/icons/icon-512.png', '/web/icons/logo.png',
   '/web/js/main.js', '/web/js/store.js', '/web/js/views.js', '/web/js/voice.js', '/web/js/i18n.js',
   '/core/lexicon.js', '/core/numbers.js', '/core/parser.js', '/core/ledger.js', '/core/plans.js', '/core/report.js', '/core/validate.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))));          // waits for the user to tap "Update"

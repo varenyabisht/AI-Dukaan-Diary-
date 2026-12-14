@@ -59,3 +59,8 @@ export function plan(c) { const { S, planSel } = c, T = TX[S.lang];
   return `<div class="mbox pop"><div class="mh"><span class="badge">👑 ${T.proT}</span><button class="x" data-act="closeplan">✕</button></div><div class="price">₹99 <small>/ ${T.perM}</small></div>
   <div class="two2"><div class="tier ${planSel === 'free' ? 'sel' : ''}" data-p="free"><b>${T.free}</b><div class="pv">₹0</div><small>${T.freeD}</small></div><div class="tier pro ${planSel === 'pro' ? 'sel' : ''}" data-p="pro"><b>${T.proT}</b><div class="pv">₹99</div><small>${T.proD}</small></div></div>
   <ul class="perks">${(planSel === 'pro' ? T.perks : T.fp).map(p => `<li>✓ ${p}</li>`).join('')}</ul><div class="act two"><button class="go" data-act="activate">${planSel === 'pro' ? (S.pro ? T.actv : T.act) : (S.pro ? T.useFree : T.actv)}</button><button class="ex" data-act="closeplan">${T.close}</button></div></div>`; }
+export function account(c) { const T = TX[c.S.lang];
+  return `<div class="mbox pop"><div class="mh"><span class="badge">👤 ${T.account}</span><button class="x" data-act="closeplan">✕</button></div>
+  <div class="tier"><small>${T.loggedAs}</small><div class="pv">${esc(c.phoneMask || '—')}</div></div>
+  <p style="color:var(--mu);font-size:12.5px;line-height:1.5">${T.logoutNote}</p>
+  <div class="act two"><button class="go" style="background:linear-gradient(90deg,#fda4af,#fb7185)" data-act="logout">⏻ ${T.logout}</button><button class="ex" data-act="closeplan">${T.close}</button></div></div>`; }

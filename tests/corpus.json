@@ -315,5 +315,121 @@
 "sale milk 3 120",
 "sale milk 1 40"
 ]
+],
+[
+"aadha kilo chini dedo, 25 rupees ki",
+[
+"sale sugar 0.5 25"
+],
+{
+"sugar": 25
+}
+],
+[
+"aadha kilo chini 25 rupees ki dedo",
+[
+"sale sugar 0.5 25"
+],
+{
+"sugar": 25
+}
+],
+[
+"aadha kilo chini 50 rupees kilo",
+[
+"sale sugar 0.5 25"
+]
+],
+[
+"ek kilo aata 40 rupaye kilo",
+[
+"sale aata 1 40"
+]
+],
+[
+"teen kilo aata 120 rupaye ka",
+[
+"sale aata 3 120"
+]
+],
+[
+"do kilo chawal 50 rupaye kilo ke hisaab se",
+[
+"sale rice 2 100"
+]
+],
+[
+"sharma ji ko 2 doodh 1 dahi udhaar likh do",
+[
+"udhaar Sharma 85"
+],
+{
+"curd": 25
+}
+],
+[
+"sharma ji ko 2 doodh 1 dahi udhaar likh do",
+[
+"udhaar Sharma ?"
+]
+],
+[
+"he took 2 milk on credit",
+[
+"udhaar Customer 60"
+]
+],
+[
+"two packets of milk and one bread please",
+[
+"sale milk 2 60",
+"sale bread 1 40"
+]
+],
+[
+"ek packet doodh aur ek bread nikal do",
+[
+"sale milk 1 30",
+"sale bread 1 40"
+]
+],
+[
+"3 customers asked for brown bread",
+[
+"missed brown_bread",
+"missed brown_bread",
+"missed brown_bread"
+]
+],
+[
+"customer ko do packet doodh dena tha par nahi tha",
+[
+"missed milk"
+]
+],
+[
+"pachas rupaye ka doodh aur das rupaye ki chai",
+[
+"sale milk 1 50",
+"sale tea 1 10"
+]
+],
+[
+"2 doodh dedo 60 rupaye",
+[
+"sale milk 2 60"
+]
+],
+[
+"do sau pachas rupaye ka tel",
+[
+"sale oil 1 250"
+]
+],
+[
+"saadhe teen sau ka ghee",
+[
+"sale ghee 1 350"
+]
 ]
 ]

@@ -73,3 +73,6 @@ html,body{height:100dvh}.app{height:100dvh}
 .ai{font-size:12px}.chip em{font-style:normal}
 
 #upd{margin:0 16px;padding:8px 12px;border-radius:12px;background:rgba(45,212,191,.14);border:1px solid rgba(45,212,191,.4);color:#99f6e4;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}#upd[hidden]{display:none}#upd button{padding:6px 12px;font-size:12px}#install{border-color:rgba(45,212,191,.5);color:var(--te)}
+
+.logo{width:42px;height:42px;border-radius:13px;object-fit:cover;background:#fff;display:block;box-shadow:0 6px 20px rgba(245,158,11,.3);padding:0;font-size:0}
+.avatar{width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center}.avatar svg{width:18px;height:18px}.avatar[hidden]{display:none}

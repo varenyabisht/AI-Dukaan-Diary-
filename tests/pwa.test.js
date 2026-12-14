@@ -13,3 +13,7 @@ test('Postgres storage keeps each shop separate (fake database)', async () => {
   const repo = new PgRepository({ query: q, connect: async () => ({ query: q, release() {} }) });
   assert.deepEqual((await repo.load('a')).udh, {}); const c = { id: 'x', ts: Date.now(), type: 'commit', actions: [{ type: 'udhaar', name: 'R', amt: 5 }] };
   await repo.mutate('a', async S => applyCommand(S, c)); assert.equal((await repo.load('a')).udh.R, 5); assert.deepEqual((await repo.load('b')).udh, {}); });
+test('a missing file gives a clean 404 and the server keeps running', async () => {
+  const srv = createApp({ env: { APP_SECRET: 's' }, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'dd-')) }); await new Promise(r => srv.listen(0, r)); const b = `http://localhost:${srv.address().port}`;
+  for (const p of ['/web/js/nope.js', '/core/nope.js', '/web/icons/nope.png']) assert.equal((await fetch(b + p)).status, 404, p);
+  assert.equal((await fetch(b + '/api/health')).status, 200); srv.close(); });

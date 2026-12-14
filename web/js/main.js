@@ -18,7 +18,8 @@ const voice = createVoice({
   serverSpeech: () => !!health.speech,
   transcribe: async (blob, lang) => (await store.call('/api/speech?lang=' + (lang === 'hi' ? 'hi' : 'en'), 'POST', null, { data: blob, type: blob.type || 'audio/webm' })).text || '' });
 function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2000); }
-const ctx = () => ({ S: S(), ms, pending, live, happyUntil, planSel, auto, busy, step, msg, tab });
+const mask = p => { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d.slice(0, 2) + '••••••' + d.slice(-2) : ''; };
+const ctx = () => ({ S: S(), ms, pending, live, happyUntil, planSel, auto, busy, step, msg, tab, phoneMask: mask(ls.get('dd4_phone')) });
 function doCommit(list) { const n = store.dispatch({ type: 'commit', actions: list }); if (n) { happyUntil = Date.now() + 2600; setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }, 2700); } return n; }
 async function handle(text) {
   text = (text || '').trim(); if (!text) return;
@@ -41,7 +42,7 @@ async function finish() { const keep = auto && ms === 'listen', lang = S().lang;
 function render() {
   const T = t(), c = ctx(), logged = !!store.token;
   $('#title').textContent = T.app; $('#sub').textContent = T.sub; $('#lang').textContent = hi() ? 'EN' : 'हि'; $('#pro').textContent = !logged ? '' : S().pro ? '👑 ' + T.proT : '₹99'; $('#pro').hidden = !logged;
-  $('#nav').style.display = logged ? '' : 'none'; $('#reset').textContent = logged ? '⏻' : ''; $('#reset').hidden = !logged; $('#reset').title = T.logout;
+  $('#nav').style.display = logged ? '' : 'none'; $('#acct').hidden = !logged; $('#acct').title = T.account;
   document.querySelectorAll('.tab').forEach((b, i) => { b.classList.toggle('on', i === tab); b.querySelector('span').textContent = T.tabs[i]; });
   $('#main').innerHTML = !logged ? V.login(c) : [V.home, V.udhaar, V.demand, V.report][tab](c); $('#off').textContent = T.off; $('#install').textContent = '⬇ ' + T.install; $('#install').hidden = !installable(); $('#updt').textContent = T.update; $('#updbtn').textContent = T.updBtn;
   const b = $('#big'); if (b) { const v = +b.dataset.v, st = performance.now(); (function f(n) { const p = Math.min(1, (n - st) / 500); b.textContent = '₹' + Math.round(v * p).toLocaleString('en-IN'); if (p < 1) requestAnimationFrame(f); })(st); } }
@@ -54,7 +55,7 @@ document.addEventListener('click', async e => {
   if (q.id === 'install') { if (deferred) { deferred.prompt(); deferred = null; render(); } else toast(t().iosHint); return; }
   if (q.id === 'updbtn') { swReg?.waiting?.postMessage('SKIP_WAITING'); return; }
   if (d.act === 'otp') { const v = $('#ph').value; try { const r = await store.call('/api/auth/request-otp', 'POST', { phone: v }); phone = v; step = 'code'; msg = r.devOtp ? t().codeSent + ' (' + r.devOtp + ')' : t().codeSent; } catch (x) { msg = x.message; } render(); }
-  else if (d.act === 'verify') { try { const r = await store.call('/api/auth/verify', 'POST', { phone, code: $('#cd').value }); store.setToken(r.token); step = 'phone'; msg = ''; await store.pull(); } catch (x) { msg = t().wrong; } render(); }
+  else if (d.act === 'verify') { try { const r = await store.call('/api/auth/verify', 'POST', { phone, code: $('#cd').value }); store.setToken(r.token); ls.set('dd4_phone', phone); step = 'phone'; msg = ''; await store.pull(); } catch (x) { msg = t().wrong; } render(); }
   else if (d.act === 'mic') mic();
   else if (d.act === 'finish') finish();
   else if (d.act === 'confirm') { if (!ready(pending)) { toast(t().price); return; } const n = doCommit(pending); pending = []; toast(t().saved + ' ✓ ' + n); render(); }
@@ -68,7 +69,8 @@ document.addEventListener('click', async e => {
   else if (d.act === 'closeplan') closePlan();
   else if (d.act === 'activate') { store.dispatch({ type: 'setPlan', pro: planSel === 'pro' }); closePlan(); render(); toast(t().actv); }
   else if (q.id === 'lang') { voice.cancel(); voice.reset(); ms = 'idle'; live = ''; store.dispatch({ type: 'setLang', lang: hi() ? 'en' : 'hi' }); render(); }
-  else if (q.id === 'reset') { voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
+  else if (q.id === 'acct') { V.sync?.(ctx()); $('#pm').innerHTML = V.account(ctx()); $('#pm').classList.add('on'); }
+  else if (d.act === 'logout') { closePlan(); voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
   else if (q.classList.contains('tab')) { tab = +d.t; render(); } });
 document.addEventListener('input', e => { if (e.target.classList.contains('pr')) { const a = pending[+e.target.dataset.i]; if (a) a.amt = e.target.value === '' ? null : parseFloat(e.target.value); } });
 document.addEventListener('change', e => { if (e.target.id === 'auto') { auto = e.target.checked; ls.set('dd4_auto', auto ? '1' : '0'); } });
