@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Dukaan Server Console</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#090D16;color:#f1f5f9;font-family:system-ui,sans-serif;max-width:520px;margin:0 auto;padding:16px}h1{font-size:19px}.c{background:#101a2e;border:1px solid #243452;border-radius:14px;padding:12px;margin:10px 0}
+input,textarea{width:100%;background:#0b1222;border:1px solid #243452;color:#f1f5f9;border-radius:10px;padding:10px;font-size:15px;margin:4px 0}button{background:#10b981;border:0;border-radius:10px;padding:9px 14px;font-weight:700;margin-top:4px}
+pre{white-space:pre-wrap;font-size:12px;color:#a7f3d0;background:#0b1222;border-radius:10px;padding:8px}small{color:#8da0ba}</style></head><body>
+<h1>🖥️ Dukaan Server Console (Step 3)</h1><small id="h"></small>
+<div class="c"><b>1 · Login</b><input id="ph" placeholder="10-digit mobile number" inputmode="numeric"><button onclick="otp()">Send code</button>
+<input id="cd" placeholder="6-digit code (see the black server window)" inputmode="numeric"><button onclick="ver()">Log in</button><pre id="a">not logged in</pre></div>
+<div class="c"><b>2 · Say something</b><textarea id="t" rows="2" placeholder="e.g. both bread and butter costs 100 rupees"></textarea><button onclick="und()">Understand</button><button onclick="sv()">Save</button><pre id="u"></pre></div>
+<div class="c"><b>3 · Stored data</b><button onclick="st()">Show state</button><button onclick="rp()">Show report</button><pre id="s"></pre></div>
+<script>let T='',A=[];const $=i=>document.getElementById(i),J=async(p,m='GET',b)=>{const r=await fetch(p,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+T},body:b?JSON.stringify(b):undefined});return[r.status,await r.json()]};
+fetch('/api/health').then(r=>r.json()).then(h=>$('h').textContent=`AI ${h.ai?'on':'off'} · Speech ${h.speech?'on':'off'} · OTP ${h.otpMode}`);
+const otp=async()=>{const[s,j]=await J('/api/auth/request-otp','POST',{phone:$('ph').value});$('a').textContent=j.devOtp?'dev code: '+j.devOtp:s==200?'Code sent — look at the black server window':j.error};
+const ver=async()=>{const[s,j]=await J('/api/auth/verify','POST',{phone:$('ph').value,code:$('cd').value});if(s==200){T=j.token;$('a').textContent='✓ logged in as shop '+j.shop}else $('a').textContent=j.error};
+const und=async()=>{const[s,j]=await J('/api/understand','POST',{text:$('t').value,lang:'en'});A=j.actions||[];$('u').textContent=(j.source||'')+' → '+JSON.stringify(A,null,1)};
+const sv=async()=>{const[s,j]=await J('/api/commands','POST',{commands:[{id:Math.random().toString(36).slice(2),ts:Date.now(),type:'commit',actions:A}]});$('u').textContent='saved: '+JSON.stringify(j)};
+const st=async()=>{const[s,j]=await J('/api/state');$('s').textContent=JSON.stringify(j,null,1)};const rp=async()=>{const[s,j]=await J('/api/report');$('s').textContent=j.text||j.error};</script></body></html>
