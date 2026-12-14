@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dukaan checker</title>
+<style>body{font-family:system-ui,sans-serif;background:#090D16;color:#f1f5f9;padding:16px;max-width:640px;margin:auto}h1{font-size:20px}.r{padding:8px 10px;border-radius:10px;margin:6px 0;background:#101a2e;font-size:14px;word-break:break-word}.ok{border-left:4px solid #10b981}.bad{border-left:4px solid #fb7185}small{color:#8da0ba}button{padding:10px 16px;border:0;border-radius:10px;background:#fbbf24;font-weight:700}</style></head><body>
+<h1>🔍 Dukaan checker</h1><small>Open this page, wait 10 seconds, then send me a screenshot of it.</small><div id="o"></div><p><button onclick="clr()">Clear saved app copy &amp; reload</button></p>
+<script>
+const FILES=['/web/js/main.js','/web/js/store.js','/web/js/views.js','/web/js/voice.js','/web/js/i18n.js','/core/lexicon.js','/core/numbers.js','/core/parser.js','/core/ledger.js','/core/plans.js','/core/report.js','/core/validate.js','/web/styles.css','/manifest.webmanifest','/sw.js','/api/health'];
+const o=document.getElementById('o'),add=(ok,t)=>{const d=document.createElement('div');d.className='r '+(ok?'ok':'bad');d.textContent=(ok?'✓ ':'✗ ')+t;o.appendChild(d)};
+(async()=>{
+ for(const f of FILES){try{const r=await fetch(f,{cache:'no-store'});add(r.ok,f+' → HTTP '+r.status+(r.ok?'':' (file missing or server error)'))}catch(e){add(false,f+' → '+e.message)}}
+ for(const f of FILES.filter(x=>x.endsWith('.js')&&!x.includes('main')&&x!=='/sw.js')){try{await import(f);add(true,'loads as code: '+f)}catch(e){add(false,'CODE ERROR in '+f+': '+e.message)}}
+ add(!!navigator.serviceWorker,'service worker supported: '+!!navigator.serviceWorker);
+ try{const rs=await navigator.serviceWorker.getRegistrations();add(true,'saved app copies in this browser: '+rs.length)}catch(e){}
+ add(true,'browser: '+navigator.userAgent);
+})();
+async function clr(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.href='/'}
+</script></body></html>
