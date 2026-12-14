@@ -16,7 +16,8 @@ export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImp
       if (req.method === 'GET' && !p.startsWith('/api/')) {            // the app screens: /, /web/*, /core/*
         const f = path.resolve(ROOT, '.' + (p === '/' ? '/web/index.html' : ROOTFILES[p] || p));
         if (!(f.startsWith(path.join(ROOT, 'web') + path.sep) || f.startsWith(path.join(ROOT, 'core') + path.sep))) return send(res, 404, { error: 'not found' });
-        res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }); return res.end(await readFile(f)); }
+        const data = await readFile(f);                                  // read FIRST: a missing file must give a clean 404, never a crash
+        res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }); return res.end(data); }
       if (p === '/api/health') return send(res, 200, { ok: true, ai: hasAI(env), speech: hasSpeech(env), otpMode });
       if (p === '/api/auth/request-otp' && req.method === 'POST') { const { phone } = await readJson(req); const { code, phone: ph } = auth.requestOtp(phone);
         if (otpMode === 'console') console.log(`\n  OTP for ${ph}: ${code}\n`); return send(res, 200, { sent: true, ...(otpMode === 'return' ? { devOtp: code } : {}) }); }
@@ -40,6 +41,6 @@ export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImp
       if (p === '/api/report' && req.method === 'GET') { const S = await repo.load(shop); return send(res, 200, buildReport(S, u.searchParams.get('lang') === 'hi' ? 'hi' : 'en')); }
       if (p === '/api/plan' && req.method === 'GET') { const S = await repo.load(shop); return send(res, 200, { pro: S.pro, restockTips: canUse(S, 'restockTips'), reportShare: canUse(S, 'reportShare') }); }
       return send(res, 404, { error: 'not found' });
-    } catch (e) { send(res, e.status || (e.code === 'ENOENT' ? 404 : 500), { error: e.status ? e.message : 'Something went wrong' }); if (!e.status) console.error(e); }
+    } catch (e) { if (res.headersSent) return res.end(); send(res, e.status || (e.code === 'ENOENT' ? 404 : 500), { error: e.status ? e.message : 'Something went wrong' }); if (!e.status) console.error(e); }
   });
 }
