@@ -7,6 +7,9 @@ import { canUse } from '../../core/plans.js';
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const M = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const find = id => ITEMS.find(i => i.id === id), emo = id => find(id)?.emoji || '🛍️', lbl = (id, lang) => { const i = find(id); return i ? (lang === 'hi' ? i.hi : i.en) : (id || '—'); };
+const lineTxt = (l, lang, T) => `${l.qty !== 1 ? l.qty + (l.unit && l.unit !== 'pkt' ? ' ' + l.unit : '') + ' × ' : ''}${esc(lbl(l.item, lang) || T.cust)}`;
+const saleLabel = (a, lang, T) => a.lines && a.lines.length > 1 ? a.lines.map(l => lineTxt(l, lang, T)).join(' + ') : lineTxt(a, lang, T);
+const saleIc = a => a.lines && a.lines.length > 1 ? `<span class="it">${a.lines.slice(0, 3).map(l => emo(l.item)).join('')}</span>` : ic(a.item);
 const ic = id => `<span class="it">${emo(id)}</span>`;
 export const MASCOT=m=>`<svg viewBox="0 0 120 120" data-m="${m}" class="mascot"><defs><radialGradient id="fg" cx="40%" cy="30%"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></radialGradient></defs>
 <g class="w"><path d="M10 52q-6 14 0 28M18 56q-4 9 0 20M110 52q6 14 0 28M102 56q4 9 0 20" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/></g>
@@ -24,14 +27,14 @@ export function login(c) { const T = TX[c.S.lang];
 function pendHTML(c) { const { S, pending } = c, T = TX[S.lang]; if (!pending.length) return '';
   return `<section class="card pop"><h3>${T.conf}</h3>${pending.map((a, i) => {
     const x = `<button data-x="${i}" class="x">✕</button>`, ai = a.source === 'ai' ? '<span class="ai" title="AI">🤖</span>' : '';
-    if (a.type === 'sale') return `<div class="chip g">${ic(a.item)}<b>${a.qty !== 1 ? a.qty + (a.unit && a.unit !== 'pkt' ? ' ' + a.unit : '') + ' × ' : ''}${esc(lbl(a.item, S.lang) || T.cust)}</b>${a.split ? '<em title="split">⚖</em>' : ''}${a.est ? '<em title="last price">~</em>' : ''}${ai}<input class="pr" data-i="${i}" inputmode="decimal" placeholder="${T.price}" value="${a.amt ?? ''}">${x}</div>`;
+    if (a.type === 'sale') return `<div class="chip g">${saleIc(a)}<b>${saleLabel(a, S.lang, T)}</b>${a.bundle ? '<em title="one total">🧺</em>' : ''}${a.est ? '<em title="last price">~</em>' : ''}${ai}<input class="pr" data-i="${i}" inputmode="decimal" placeholder="${T.price}" value="${a.amt ?? ''}">${x}</div>`;
     if (a.type === 'missed') return `<div class="chip r">${ic(a.item)}<b>${esc(lbl(a.item, S.lang))}</b><em>${T.mis}</em>${ai}${x}</div>`;
     if (a.type === 'udhaar') return `<div class="chip a"><span class="it">📒</span><b>${esc(a.name)} <em>${T.ud}</em></b>${ai}<input class="pr" data-i="${i}" inputmode="decimal" placeholder="₹" value="${a.amt ?? ''}">${x}</div>`;
     if (a.type === 'undo') return `<div class="chip r"><span class="it">↩️</span><b>${T.undone}</b>${x}</div>`;
     return `<div class="chip g"><span class="it">💸</span><b>${esc(a.name)}</b><em>${T.pay} ${a.amt ? M(a.amt) : ''}</em>${ai}${x}</div>`; }).join('')}
   <button class="go" data-act="confirm">✓ ${T.all}</button></section>`; }
 function logRow(e, lang) { const T = TX[lang], d = new Date(e.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const m = { sale: [ic(e.item), `${e.qty !== 1 ? e.qty + ' × ' : ''}${esc(lbl(e.item, lang))}`, '+' + M(e.amt), 'g'], missed: [ic(e.item), esc(lbl(e.item, lang)), T.mis, 'r'], udhaar: ['<span class="it">📒</span>', esc(e.name), M(e.amt), 'a'], settle: ['<span class="it">💸</span>', esc(e.name), T.pay + ' ' + M(e.amt), 'g'] }[e.type];
+  const m = { sale: [saleIc(e), saleLabel(e, lang, T), '+' + M(e.amt), 'g'], missed: [ic(e.item), esc(lbl(e.item, lang)), T.mis, 'r'], udhaar: ['<span class="it">📒</span>', esc(e.name), M(e.amt), 'a'], settle: ['<span class="it">💸</span>', esc(e.name), T.pay + ' ' + M(e.amt), 'g'] }[e.type];
   return `<div class="row ${m[3]}">${m[0]}<div><b>${m[1]}</b><small>${d}</small></div><span class="pill">${m[2]}</span><button class="x" data-del="${e.id}" title="${T.del}">✕</button></div>`; }
 export function home(c) { const { S, ms, live, happyUntil, auto } = c, T = TX[S.lang], s = L.todaySales(S), tot = s.reduce((a, e) => a + e.amt, 0);
   const happy = Date.now() < happyUntil, mood = ms === 'listen' ? 'listen' : ms === 'pause' ? 'pause' : happy ? 'happy' : 'calm', hint = ms === 'listen' ? T.lis : ms === 'pause' ? T.pau : happy ? T.saved + ' ✓' : c.busy ? T.think : T.tap;

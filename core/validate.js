@@ -8,7 +8,10 @@ export function validateActions(x) {
     if (!a || !TYPES.has(a.type)) continue;
     const item = String(a.item ?? '').slice(0, 40), name = String(a.name ?? '').trim().slice(0, 40), amt = num(a.amt), qty = num(a.qty ?? 1);
     if (amt === undefined || qty === undefined) continue;
-    if (a.type === 'sale') out.push({ type: 'sale', item, qty: qty || 1, unit: 'pkt', amt, source: 'ai' });
+    if (a.type === 'sale') {
+      const lines = Array.isArray(a.lines) ? a.lines.slice(0, 8).map(x => ({ item: String(x?.item ?? '').slice(0, 40), qty: num(x?.qty ?? 1) || 1, unit: 'pkt' })).filter(x => x.item) : [];
+      if (lines.length > 1) out.push({ type: 'sale', item: lines[0].item, qty: lines[0].qty, unit: 'pkt', amt, lines, bundle: true, source: 'ai' });
+      else out.push({ type: 'sale', item, qty: qty || 1, unit: 'pkt', amt, source: 'ai' }); }
     else if (a.type === 'missed' && item) out.push({ type: 'missed', item, source: 'ai' });
     else if ((a.type === 'udhaar' || a.type === 'settle') && name) out.push({ type: a.type, name, amt, source: 'ai' });
     else if (a.type === 'undo') out.push({ type: 'undo', source: 'ai' });

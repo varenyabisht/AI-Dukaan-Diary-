@@ -13,7 +13,9 @@ function undoLast(S) { const e = S.log.shift(); if (!e) return false;
   return true; }
 function applyAction(S, a, ts, id) {
   if (a.type === 'undo') return undoLast(S) ? 1 : 0;
-  if (a.type === 'sale') { if (a.amt == null || isNaN(a.amt)) return 0; S.log.unshift({ id, ts, type: 'sale', item: a.item, qty: a.qty, unit: a.unit, amt: +a.amt }); if (a.item) S.prices[a.item] = +a.amt / (a.qty || 1); return 1; }
+  if (a.type === 'sale') { if (a.amt == null || isNaN(a.amt)) return 0; const e = { id, ts, type: 'sale', item: a.item, qty: a.qty, unit: a.unit, amt: +a.amt };
+    if (a.lines && a.lines.length > 1) e.lines = a.lines.map(l => ({ item: l.item, qty: l.qty, unit: l.unit }));   // several items sold for one total
+    S.log.unshift(e); if (a.item && !e.lines) S.prices[a.item] = +a.amt / (a.qty || 1); return 1; }
   if (a.type === 'missed') { S.log.unshift({ id, ts, type: 'missed', item: a.item }); return 1; }
   if (a.type === 'udhaar') { if (a.amt == null || isNaN(a.amt)) return 0; S.udh[a.name] = (S.udh[a.name] || 0) + +a.amt; S.log.unshift({ id, ts, type: 'udhaar', name: a.name, amt: +a.amt }); return 1; }
   if (a.type === 'settle') { const k = Object.keys(S.udh).find(x => x.toLowerCase() === String(a.name).toLowerCase()); if (!k) return 0;

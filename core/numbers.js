@@ -18,7 +18,7 @@ export function foldNumbers(ws) {
     if ((w === 'saadhe' || w === 'साढ़े') && val(ws[i + 1]) !== null && val(ws[i + 1]) < 10) { out.push(val(ws[++i]) + .5); multed = false; continue; }
     if (MULT.has(w)) { const m = MULT.get(w); if (typeof last === 'number') out[out.length - 1] = last * m; else out.push(m); multed = true; continue; }
     let v = val(w);
-    if ((w === 'do' || w === 'दो') && (VERBPREV.has(ws[i - 1]) || i === ws.length - 1)) v = null; // "de do" = give, not 2
+    if ((w === 'do' || w === 'दो') && (VERBPREV.has(ws[i - 1]) || i === ws.length - 1 || ['you', 'u', 'not', 'we', 'they', 'i', 'this', 'that'].includes(ws[i + 1]))) v = null; // "de do" = give, not 2
     if (v === null) { out.push(w); multed = false; continue; }
     if (typeof last === 'number' && multed && last % 100 === 0 && Number.isInteger(v) && v < 100) { out[out.length - 1] = last + v; multed = false; }
     else if (typeof last === 'number' && ETENS.has(ws[i - 1]) && v < 10 && /^[a-z]+$/.test(w)) out[out.length - 1] = last + v;

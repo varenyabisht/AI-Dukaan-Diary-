@@ -5,7 +5,7 @@ const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const label = (id, hi) => { const i = ITEMS.find(x => x.id === id); return i ? (hi ? i.hi : i.en) : (id || '—'); };
 export function buildReport(S, lang = 'en') {
   const hi = lang === 'hi', L = id => label(id, hi), s = todaySales(S), tot = s.reduce((a, e) => a + e.amt, 0), by = {};
-  s.forEach(e => by[e.item || '—'] = (by[e.item || '—'] || 0) + e.amt);
+  s.forEach(e => { if (e.lines) { const tq = e.lines.reduce((x, l) => x + (l.qty || 1), 0); e.lines.forEach(l => { by[l.item] = (by[l.item] || 0) + e.amt * (l.qty || 1) / tq; }); } else by[e.item || '—'] = (by[e.item || '—'] || 0) + e.amt; });
   const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3), m = weekMissed(S).slice(0, 3), ud = Object.entries(S.udh).sort((a, b) => b[1] - a[1]), pend = pendTotal(S);
   const sum = t => S.log.filter(e => e.type === t && e.ts >= day0()).reduce((a, e) => a + e.amt, 0), given = sum('udhaar'), got = sum('settle');
   const para = hi
