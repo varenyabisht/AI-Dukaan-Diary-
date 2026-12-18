@@ -9,6 +9,7 @@ const readBody = (req, max) => new Promise((ok, no) => { const c = []; let n = 0
 const readJson = async req => { const b = await readBody(req, 1e6); try { return b.length ? JSON.parse(b) : {}; } catch { throw Object.assign(new Error('Bad JSON'), { status: 400 }); } };
 export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImpl = fetch, now = () => Date.now() } = {}) {
   const repo = injected || new FileRepository(dataDir), auth = createAuth({ secret: env.APP_SECRET || 'dev-secret', now }), otpMode = env.OTP_MODE || 'console', aiUse = new Map();
+  const ctxByShop = new Map(); // per-shop conversation context for multi-turn Hinglish
   return http.createServer(async (req, res) => {
     try {
       const u = new URL(req.url, 'http://x'), p = u.pathname;
@@ -30,12 +31,17 @@ export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImp
         if (!Array.isArray(commands) || commands.length > 200) return send(res, 400, { error: 'commands[] required (max 200)' });
         const r = await repo.mutate(shop, async S => { let st = S; const results = []; for (const c of commands) { const o = applyCommand(st, { ...c, ts: Number(c.ts) || now() }); st = o.state; results.push(o.result); } return { state: st, result: results }; });
         return send(res, 200, { results: r.result }); }
-      if (p === '/api/understand' && req.method === 'POST') { const { text = '', lang = 'en' } = await readJson(req), S = await repo.load(shop), t = String(text).slice(0, 500), l = lang === 'hi' ? 'hi' : 'en';
-        const rules = parse(t, { lang: l, prices: S.prices }); if (rules.length || !looksRelevant(t) || !hasAI(env)) return send(res, 200, { actions: rules, source: 'rules' });
-        const day = shop + new Date(now()).toDateString(), used = aiUse.get(day) || 0; if (used >= Number(env.AI_DAILY_LIMIT || 100)) return send(res, 200, { actions: rules, source: 'rules', note: 'daily AI limit reached' });
+      if (p === '/api/understand' && req.method === 'POST') {
+        const { text = '', lang = 'en' } = await readJson(req), S = await repo.load(shop), t = String(text).slice(0, 500), l = lang === 'hi' ? 'hi' : 'en';
+        const prevCtx = ctxByShop.get(shop) || null;
+        const out = parse(t, { lang: l, prices: S.prices, context: prevCtx });
+        ctxByShop.set(shop, out.context || null);
+        const rules = out.actions || [];
+        if (rules.length || out.reply || !looksRelevant(t) || !hasAI(env)) return send(res, 200, { actions: rules, reply: out.reply || '', source: 'rules' });
+        const day = shop + new Date(now()).toDateString(), used = aiUse.get(day) || 0; if (used >= Number(env.AI_DAILY_LIMIT || 100)) return send(res, 200, { actions: rules, reply: out.reply || '', source: 'rules', note: 'daily AI limit reached' });
         aiUse.set(day, used + 1);
-        try { const a = await aiUnderstand(t, { env, fetchImpl }); return send(res, 200, { actions: a || [], source: 'ai' }); }
-        catch (e) { return send(res, 200, { actions: rules, source: 'rules', note: 'AI unavailable' }); } }
+        try { const a = await aiUnderstand(t, { env, fetchImpl }); return send(res, 200, { actions: a || [], reply: '', source: 'ai' }); }
+        catch (e) { return send(res, 200, { actions: rules, reply: out.reply || '', source: 'rules', note: 'AI unavailable' }); } }
       if (p === '/api/speech' && req.method === 'POST') { if (!hasSpeech(env)) return send(res, 501, { error: 'Speech service not configured' });
         const buf = await readBody(req, 5e6), text = await transcribe(buf, { env, contentType: req.headers['content-type'], lang: u.searchParams.get('lang') === 'en' ? 'en-IN' : 'hi-IN', fetchImpl }); return send(res, 200, { text }); }
       if (p === '/api/report' && req.method === 'GET') { const S = await repo.load(shop); return send(res, 200, buildReport(S, u.searchParams.get('lang') === 'hi' ? 'hi' : 'en')); }
