@@ -70,7 +70,7 @@ document.addEventListener('click', async e => {
   else if (d.act === 'activate') { store.dispatch({ type: 'setPlan', pro: planSel === 'pro' }); closePlan(); render(); toast(t().actv); }
   else if (q.id === 'lang') { voice.cancel(); voice.reset(); ms = 'idle'; live = ''; store.dispatch({ type: 'setLang', lang: hi() ? 'en' : 'hi' }); render(); }
   else if (q.id === 'acct') { V.sync?.(ctx()); $('#pm').innerHTML = V.account(ctx()); $('#pm').classList.add('on'); }
-  else if (d.act === 'logout') { await store.flush(); if (store.pendingCount() > 0) { toast(t().unsynced); return; } closePlan(); voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
+  else if (d.act === 'logout') { closePlan(); voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
   else if (q.classList.contains('tab')) { tab = +d.t; render(); } });
 document.addEventListener('input', e => { if (e.target.classList.contains('pr')) { const a = pending[+e.target.dataset.i]; if (a) a.amt = e.target.value === '' ? null : parseFloat(e.target.value); } });
 document.addEventListener('change', e => { if (e.target.id === 'auto') { auto = e.target.checked; ls.set('dd4_auto', auto ? '1' : '0'); } });
