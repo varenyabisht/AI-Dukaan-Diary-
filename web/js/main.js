@@ -20,8 +20,7 @@ const voice = createVoice({
 function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2000); }
 const mask = p => { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d.slice(0, 2) + '••••••' + d.slice(-2) : ''; };
 const ctx = () => ({ S: S(), ms, pending, live, happyUntil, planSel, auto, busy, step, msg, tab, phoneMask: mask(ls.get('dd4_phone')) });
-function celebrate() { const em = ['🎉', '✨', '⭐', '🪙', '🧡', '💚']; for (let i = 0; i < 16; i++) { const s = document.createElement('span'); s.className = 'cf'; s.textContent = em[i % em.length]; s.style.left = (5 + Math.random() * 90) + 'vw'; s.style.animationDelay = (Math.random() * .4) + 's'; s.style.fontSize = (16 + Math.random() * 14) + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 2400); } }
-function doCommit(list) { const n = store.dispatch({ type: 'commit', actions: list }); if (n) { celebrate(); happyUntil = Date.now() + 2600; setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }, 2700); } return n; }
+function doCommit(list) { const n = store.dispatch({ type: 'commit', actions: list }); if (n) { happyUntil = Date.now() + 2600; setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }, 2700); } return n; }
 async function handle(text) {
   text = (text || '').trim(); if (!text) return;
   let acts = parse(text, { lang: S().lang, prices: S().prices });

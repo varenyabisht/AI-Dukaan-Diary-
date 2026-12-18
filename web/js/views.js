@@ -42,7 +42,6 @@ function logRow(e, lang) { const T = TX[lang], d = new Date(e.ts).toLocaleTimeSt
 export function home(c) { const { S, ms, live, happyUntil, auto } = c, T = TX[S.lang], s = L.todaySales(S), tot = s.reduce((a, e) => a + e.amt, 0);
   const happy = Date.now() < happyUntil, mood = ms === 'listen' ? 'listen' : ms === 'pause' ? 'pause' : happy ? 'happy' : 'calm', hint = ms === 'listen' ? T.lis : ms === 'pause' ? T.pau : happy ? T.saved + ' ✓' : c.busy ? T.think : T.tap;
   return `<section class="hero card"><div><small>${T.sales}</small><div class="big" id="big" data-v="${tot}">${M(tot)}</div><small>${s.length} ${T.ent}</small></div><div class="side"><small>${T.pend}</small><b class="amb">${M(L.pendTotal(S))}</b></div></section>
-  <div class="stats"><div><b>${s.length}</b><small>${T.ent}</small></div><div><b>${S.log.filter(e => e.type === 'missed' && e.ts >= L.day0()).length}</b><small>${T.mis}</small></div><div><b>${Object.keys(S.udh).length}</b><small>${T.ud}</small></div></div>
   <section class="micwrap"><button class="orb mas ${ms}" data-act="mic" aria-label="mascot"><span class="ring"></span><span class="ring r2"></span>${MASCOT(mood)}</button>
   <div class="wave ${ms === 'listen' ? 'on' : ''}">${Array.from({ length: 28 }, (_, i) => `<i style="animation-delay:${(i * 57) % 700}ms"></i>`).join('')}</div><p class="hint">${hint}</p><p id="live" class="live">${esc(live)}</p>
   <button class="go sv" id="svb" data-act="finish" ${live && ms !== 'idle' ? '' : 'hidden'}>✓ ${T.saveE}</button>
