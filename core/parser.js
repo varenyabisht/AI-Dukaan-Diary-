@@ -43,7 +43,8 @@ function clausesOf(tk) {
   const out = [];
   for (const c of merged) { let cur = [];
     c.forEach((t, j) => { cur.push(t); const rest = c.slice(j + 1);
-      const cut = t === 'hue' || t === 'hoye' || t === 'हुए' || t === 'diye' || t === 'दिए'
+      const giveEnd = (t === 'dedo' || t === 'dedijiye' || t === 'dijiye' || t === 'deejiye' || t === 'nikalo' || t === 'nikaal' || t === 'dena' || t === 'दीजिए' || ((t === 'do' || t === 'दो') && (c[j - 1] === 'de' || c[j - 1] === 'दे'))) && rest.some(x => isN(x) || isI(x));
+      const cut = giveEnd || t === 'hue' || t === 'hoye' || t === 'हुए' || t === 'diye' || t === 'दिए'
         || ((t === 'hai' || t === 'hain' || t === 'है' || t === 'हैं') && !cur.some(x => is(x, 'udh')) && rest.some(x => isN(x) || isI(x) || is(x, 'give')));
       if (cut && rest.length) { out.push(cur); cur = []; } });
     if (cur.length) out.push(cur); }
@@ -73,7 +74,7 @@ function amountsOf(seg) {
     else rest.push(t); });
   for (const n of rest) { if (amt === null && per === null && (n > 12 || qty !== null)) amt = n; else if (qty === null && n <= 12) qty = n; else if (amt === null && per === null) amt = n; }
   if (per !== null && amt === null) amt = (soft && qty !== null && !Number.isInteger(qty)) ? per : per * (qty ?? 1);
-  return { amt, qty, unit };
+  return { amt, qty, unit, per };
 }
 const nameBefore = cl => { const i = cl.findIndex(t => t === 'ne' || t === 'ko' || t === 'ने' || t === 'को'); if (i < 1) return null;
   let j = i - 1; while (j >= 0 && TITLES.has(cl[j])) j--; const w = [];
@@ -83,7 +84,7 @@ const declined = seg => { const at = set => seg.map((t, i) => is(t, set) ? i : -
 const unavailable = (seg, itemSeen, hasNum) => { const h = k => seg.some(t => is(t, k)); return (h('neg') && h('has')) || h('oosw') || (h('neg') && itemSeen && !hasNum && !declined(seg)); };
 
 export function parse(text, { lang = 'en', prices = {} } = {}) {
-  const acts = [], seen = new Set(), quoted = {}; let lastItem = null, cust = null, paid = 0;
+  const acts = [], seen = new Set(), quoted = {}; let lastItem = null, cust = null, paid = 0, quoteFresh = null;
   const sales = () => acts.filter(a => a.type === 'sale' && a.amt != null), bill = () => sales().reduce((x, a) => x + a.amt, 0);
   const round2 = n => Math.round(n * 100) / 100, defName = lang === 'hi' ? 'ग्राहक' : 'Customer';
   const miss = (id, n = 1) => { if (id && !seen.has(id)) { seen.add(id); for (let i = 0; i < n; i++) acts.push({ type: 'missed', item: id }); } };
@@ -103,8 +104,8 @@ export function parse(text, { lang = 'en', prices = {} } = {}) {
     const isAmt = i => tk[i] > 12 || is(tk[i + 1], 'cur') || tk[i - 1] === '₹' || tk[i - 1] === 'cost' || tk[i - 1] === 'costs' || tk[i - 1] === 'worth';
     const am = idx.filter(isAmt); if (am.length !== 1) return false;
     const ai = am[0], last = Math.max(...tk.map((t, i) => isI(t) ? i : -1)), small = idx.filter(i => i !== ai);
-    if (!(tk.some(t => is(t, 'cue')) || (ai > last && !small.length))) return false;
     const fi = tk.findIndex(isI), fn = tk.findIndex(isN), first = fn >= 0 && (fi < 0 || fn < fi), total = tk[ai];
+    if (!(tk.some(t => is(t, 'cue')) || (ai > last && (!small.length || first)))) return false;   // "2 doodh 1 dahi 100 rupees": one amount at the end = one total
     const lines = ids.map(id => { const j = tk.findIndex(t => isI(t) && t.item === id); let k = first ? j - 1 : j + 1;
       while (is(tk[k], 'unit')) k += first ? -1 : 1; return { item: id, qty: isN(tk[k]) && k !== ai && tk[k] <= 12 ? tk[k] : 1, unit: 'pkt' }; });
     const who = nameBefore(tk); if (who) cust = who;
@@ -113,6 +114,7 @@ export function parse(text, { lang = 'en', prices = {} } = {}) {
   }
 
   function handle(seg) {
+    const qf = quoteFresh; quoteFresh = null;
     const it = (seg.find(isI) || {}).item || null, nums = seg.filter(isN);
     const left = it ? [] : leftover(seg), has = k => seg.some(t => is(t, k)), a = amountsOf(seg);
     let item = it || left.join(' ') || null; if (it) lastItem = it;
@@ -137,16 +139,21 @@ export function parse(text, { lang = 'en', prices = {} } = {}) {
     if (decl) { if (it) dropSale(it); return; }
     if (oos) { const k = item || lastItem; if (!item && k) dropSale(k); miss(k); return; }   // "...dena tha par nahi tha": the earlier request was not a sale
     // "ek packet 60 rupay ka hai": a price being told, not a sale. Remember it for when the packets are asked for.
-    if (has('has') && !has('give') && !has('want') && !has('udh') && !has('tot') && a.amt != null) { const k = item || lastItem; if (k) quoted[k] = round2(a.qty ? a.amt / a.qty : a.amt); return; }
+    if (has('has') && !has('give') && !has('want') && !has('udh') && !has('tot') && a.amt != null) { const k = item || lastItem; if (k) { quoted[k] = round2(a.qty ? a.amt / a.qty : a.amt); quoteFresh = k; } return; }
+    if (qf && it === qf && a.qty === 1 && a.amt == null && !has('give') && !has('want')) return;   // "14 ki hai ek maggi": "ek maggi" only says what the price is for
     if (abhi || has('defer')) return;
     if (!item && !nums.length) return;
     if (has('tot') && !item && nums.length) { const T = a.amt ?? a.qty; if (unknownTail()) mergeBundle([], T); else if (!sales().length) pushSale([{ item: '', qty: 1, unit: 'pkt' }], T); return; }
     if (!item && a.amt !== null) {
-      if (unknownTail()) { const last = acts[acts.length - 1]; last.amt = a.amt; delete last.est; return; }   // "aadha kilo chini dedo, 25 rupees ki"
+      if (unknownTail()) { const last = acts[acts.length - 1]; delete last.est;
+        const perOne = a.per != null ? a.per : (a.qty === 1 && !a.unit ? a.amt : null);                       // "6 rupaye ka ek" / "40 rupaye kilo" = price of ONE
+        if (perOne != null && !last.lines) last.amt = round2(perOne * last.qty);
+        else { last.amt = a.amt; if (a.qty != null && !last.lines) { last.qty = a.qty; if (a.unit) last.unit = a.unit; } }
+        return; }   // "doodh dedo | 2 packet 60 rupaye"   // "aadha kilo chini dedo, 25 rupees ki"
       if (lastItem && a.qty == null) { quoted[lastItem] = a.amt; return; }                                    // "14 ki." = the price of what we were discussing
       return; }
     if (!item && a.amt === null) return;
-    if (item && a.amt === null && a.qty === null) { if (has('want') || has('give')) miss(item); return; }
+    if (item && a.amt === null && a.qty === null) { if (has('want') || !has('give')) { if (has('want')) miss(item); return; } }   // "doodh dedo" = one packet sold; "brown bread chahiye" = asked for
     const qty = a.qty ?? 1, unit = a.unit || 'pkt'; let amt = a.amt;
     if (amt !== null && has('tot') && nums.filter(n => n > 12).length < 2) { mergeBundle([{ item, qty, unit }], amt); return; }
     let est = false;
