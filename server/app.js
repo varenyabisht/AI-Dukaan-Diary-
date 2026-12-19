@@ -13,15 +13,16 @@ export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImp
     try {
       const u = new URL(req.url, 'http://x'), p = u.pathname;
       if (req.method === 'GET' && p === '/console') { res.writeHead(200, { 'content-type': 'text/html;charset=utf-8' }); return res.end(await readFile(path.join(HERE, 'console.html'))); }
-      if (req.method === 'GET' && !p.startsWith('/api/')) {
+      if (req.method === 'GET' && !p.startsWith('/api/')) {            // the app screens: /, /web/*, /core/*
         const f = path.resolve(ROOT, '.' + (p === '/' ? '/web/index.html' : ROOTFILES[p] || p));
         if (!(f.startsWith(path.join(ROOT, 'web') + path.sep) || f.startsWith(path.join(ROOT, 'core') + path.sep))) return send(res, 404, { error: 'not found' });
-        const data = await readFile(f);
+        const data = await readFile(f);                                  // read FIRST: a missing file must give a clean 404, never a crash
         res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }); return res.end(data); }
       if (p === '/api/health') return send(res, 200, { ok: true, ai: hasAI(env), speech: hasSpeech(env), otpMode });
       if (p === '/api/auth/request-otp' && req.method === 'POST') { const { phone } = await readJson(req); const { code, phone: ph } = auth.requestOtp(phone);
         if (otpMode === 'console') console.log(`\n  OTP for ${ph}: ${code}\n`); return send(res, 200, { sent: true, ...(otpMode === 'return' ? { devOtp: code } : {}) }); }
       if (p === '/api/auth/verify' && req.method === 'POST') { const { phone, code } = await readJson(req); return send(res, 200, auth.verifyOtp(phone, code)); }
+      // ---- everything below needs a login token ----
       const shop = auth.verifyToken((req.headers.authorization || '').replace(/^Bearer /, ''));
       if (!shop) return send(res, 401, { error: 'Please log in' });
       if (p === '/api/state' && req.method === 'GET') return send(res, 200, await repo.load(shop));
@@ -29,11 +30,8 @@ export function createApp({ env = {}, dataDir = 'data', repo: injected, fetchImp
         if (!Array.isArray(commands) || commands.length > 200) return send(res, 400, { error: 'commands[] required (max 200)' });
         const r = await repo.mutate(shop, async S => { let st = S; const results = []; for (const c of commands) { const o = applyCommand(st, { ...c, ts: Number(c.ts) || now() }); st = o.state; results.push(o.result); } return { state: st, result: results }; });
         return send(res, 200, { results: r.result }); }
-      if (p === '/api/understand' && req.method === 'POST') {
-        const { text = '', lang = 'en' } = await readJson(req), S = await repo.load(shop), t = String(text).slice(0, 1500), l = lang === 'hi' ? 'hi' : 'en';
-        let rules = [];
-        try { rules = parse(t, { lang: l, prices: S.prices }) || []; } catch (err) { console.error('parse error:', err); rules = []; }
-        if (rules.length || !looksRelevant(t) || !hasAI(env)) return send(res, 200, { actions: rules, source: 'rules' });
+      if (p === '/api/understand' && req.method === 'POST') { const { text = '', lang = 'en' } = await readJson(req), S = await repo.load(shop), t = String(text).slice(0, 500), l = lang === 'hi' ? 'hi' : 'en';
+        const rules = parse(t, { lang: l, prices: S.prices }); if (rules.length || !looksRelevant(t) || !hasAI(env)) return send(res, 200, { actions: rules, source: 'rules' });
         const day = shop + new Date(now()).toDateString(), used = aiUse.get(day) || 0; if (used >= Number(env.AI_DAILY_LIMIT || 100)) return send(res, 200, { actions: rules, source: 'rules', note: 'daily AI limit reached' });
         aiUse.set(day, used + 1);
         try { const a = await aiUnderstand(t, { env, fetchImpl }); return send(res, 200, { actions: a || [], source: 'ai' }); }
