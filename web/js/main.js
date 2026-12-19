@@ -9,7 +9,7 @@ import * as V from './views.js';
 import { createVoice } from './voice.js';
 const $ = s => document.querySelector(s);
 const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-let tab = 0, pendingNotes = [], pending = [], live = '', ms = 'idle', happyUntil = 0, planSel = 'pro', toastT = null, step = 'phone', phone = '', msg = '', busy = false, auto = ls.get('dd4_auto') === '1', health = {};
+let tab = 0, pending = [], live = '', ms = 'idle', happyUntil = 0, planSel = 'pro', toastT = null, step = 'phone', phone = '', msg = '', busy = false, auto = ls.get('dd4_auto') === '1', health = {};
 const S = () => store.state, t = () => TX[S().lang], hi = () => S().lang === 'hi';
 fetch('/api/health').then(r => r.json()).then(h => { health = h; }).catch(() => {});
 const voice = createVoice({
@@ -19,7 +19,7 @@ const voice = createVoice({
   transcribe: async (blob, lang) => (await store.call('/api/speech?lang=' + (lang === 'hi' ? 'hi' : 'en'), 'POST', null, { data: blob, type: blob.type || 'audio/webm' })).text || '' });
 function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2000); }
 const mask = p => { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d.slice(0, 2) + '••••••' + d.slice(-2) : ''; };
-const ctx = () => ({ notes: pendingNotes, S: S(), ms, pending, live, happyUntil, planSel, auto, busy, step, msg, tab, phoneMask: mask(ls.get('dd4_phone')) });
+const ctx = () => ({ S: S(), ms, pending, live, happyUntil, planSel, auto, busy, step, msg, tab, phoneMask: mask(ls.get('dd4_phone')) });
 function doCommit(list) { const n = store.dispatch({ type: 'commit', actions: list }); if (n) { happyUntil = Date.now() + 2600; setTimeout(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') render(); }, 2700); } return n; }
 async function handle(text) {
   text = (text || '').trim(); if (!text) return;
@@ -28,8 +28,7 @@ async function handle(text) {
     busy = true; render();
     try { const r = await store.call('/api/understand', 'POST', { text, lang: S().lang }); if (r.actions?.length) acts = r.actions; } catch {}
     busy = false; }
-  pendingNotes = acts.notes || []; pending = acts;
-  if (!pending.length) { const pn = pendingNotes.filter(n => n.type === 'price'); toast(pn.length ? '💬 ' + t().priceNoted + ': ' + pn.map(n => V.itemLabel(n.item, S().lang) + ' ₹' + n.price).join(', ') : t().none); render(); return; }
+  pending = acts; if (!pending.length) { toast(t().none); render(); return; }
   if (auto && ready(pending)) { doCommit(pending); pending = []; toast(t().saved); }
   render(); }
 async function mic() {
@@ -71,7 +70,7 @@ document.addEventListener('click', async e => {
   else if (d.act === 'activate') { store.dispatch({ type: 'setPlan', pro: planSel === 'pro' }); closePlan(); render(); toast(t().actv); }
   else if (q.id === 'lang') { voice.cancel(); voice.reset(); ms = 'idle'; live = ''; store.dispatch({ type: 'setLang', lang: hi() ? 'en' : 'hi' }); render(); }
   else if (q.id === 'acct') { V.sync?.(ctx()); $('#pm').innerHTML = V.account(ctx()); $('#pm').classList.add('on'); }
-  else if (d.act === 'logout') { await store.flush(); if (store.pendingCount() > 0) { toast(t().unsynced); return; } closePlan(); voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
+  else if (d.act === 'logout') { closePlan(); voice.cancel(); store.logout(); tab = 0; pending = []; render(); }
   else if (q.classList.contains('tab')) { tab = +d.t; render(); } });
 document.addEventListener('input', e => { if (e.target.classList.contains('pr')) { const a = pending[+e.target.dataset.i]; if (a) a.amt = e.target.value === '' ? null : parseFloat(e.target.value); } });
 document.addEventListener('change', e => { if (e.target.id === 'auto') { auto = e.target.checked; ls.set('dd4_auto', auto ? '1' : '0'); } });

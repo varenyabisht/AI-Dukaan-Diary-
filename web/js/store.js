@@ -14,7 +14,6 @@ export const store = {
     if (r.status === 401 && this.token) this.logout();
     if (!r.ok) throw Object.assign(new Error(j.error || 'Error'), { status: r.status });
     return j; },
-  pendingCount() { return rd(OB, []).length; },
   setToken(t) { this.token = t; wr(TK, t); },
   logout() { this.token = null; wr(TK, null); this.state = initialState(); wr(K, this.state); wr(OB, []); this.onChange?.(); },
   dispatch(cmd) { cmd = { id: uid(), ts: Date.now(), ...cmd }; const r = applyCommand(this.state, cmd); this.state = r.state; wr(K, this.state);
