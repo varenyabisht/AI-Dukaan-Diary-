@@ -78,3 +78,15 @@ html,body{height:100dvh}.app{height:100dvh}
 .avatar{width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center}.avatar svg{width:18px;height:18px}.avatar[hidden]{display:none}
 
 .it{width:auto;min-width:38px;padding:0 6px;white-space:nowrap}
+
+/* ===== bear mascot: calm click (no big pops) + safe layout ===== */
+main>*{flex-shrink:0}
+.orb.on .ring,.mas .ring{animation:none;opacity:0}
+.mas.on{animation:none;box-shadow:0 0 26px rgba(45,212,191,.35)}
+.mas.pause{box-shadow:0 0 20px rgba(251,191,36,.3)}
+.mas:active{transform:scale(.98)}
+.biglogo{width:112px;height:112px;border-radius:28px;background:#fff;box-shadow:0 10px 30px -8px rgba(251,191,36,.45);margin-top:10px}
+.login h2{font-size:24px}
+.mini{width:20px;height:20px;border-radius:6px;vertical-align:-5px;background:#fff}
+.imp .grid2{gap:10px;margin-top:6px}.imp .grid2 div{background:rgba(255,255,255,.05);border-radius:14px;padding:10px}.imp b{display:block;font-size:22px;font-weight:800;color:var(--am)}.imp .note{display:block;margin-top:8px}
+
