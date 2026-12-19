@@ -1,5 +1,5 @@
 // OFFLINE ENGINE. Change VERSION whenever the app files change: phones then offer an "Update" button.
-const VERSION = '6.1.0', CACHE = 'dukaan-' + VERSION;
+const VERSION = '7.0.0', CACHE = 'dukaan-' + VERSION;
 const SHELL = ['/', '/manifest.webmanifest', '/web/styles.css', '/web/icons/icon-192-v2.png', '/web/icons/icon-512-v2.png', '/web/icons/logo.png',
   '/web/js/main.js', '/web/js/store.js', '/web/js/views.js', '/web/js/voice.js', '/web/js/i18n.js',
   '/core/lexicon.js', '/core/numbers.js', '/core/parser.js', '/core/ledger.js', '/core/plans.js', '/core/report.js', '/core/validate.js'];
